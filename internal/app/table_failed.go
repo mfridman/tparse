@@ -117,6 +117,23 @@ func (c *consoleWriter) prepareStyledPanic(
 		}
 		rows.WriteString(e.Output)
 	}
+	if c.format == OutputFormatMarkdown {
+		// Keep stack frames intact. A terminal-width wrap can split a file path
+		// or insert a line that looks like a closing Markdown fence.
+		text := strings.TrimSuffix(rows.String(), "\n")
+		size := len(fencedCodeBlock)
+		run := 0
+		for _, ch := range text {
+			if ch == '`' {
+				run++
+				size = max(size, run+1)
+			} else {
+				run = 0
+			}
+		}
+		fence := strings.Repeat("`", size)
+		return fmt.Sprintf("%s\n\n%s\n%s\n%s\n", styledPackageHeader, fence, text, fence)
+	}
 	content := lipgloss.NewStyle().Width(width).Render(rows.String())
 	return lipgloss.JoinVertical(lipgloss.Left, styledPackageHeader, content)
 }
