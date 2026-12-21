@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Upgrade to lipgloss v2.1.1 and lower the minimum Go version from 1.26.7 to 1.26.0
+
 ## [v0.20.0] - 2026-11-27
 
 - Improve `-h` help text: add input, output, and exit status notes, group the options, and add
