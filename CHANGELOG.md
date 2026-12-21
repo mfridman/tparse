@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [v0.20.1] - 2026-12-21
+
 - Upgrade to lipgloss v2.1.1 and lower the minimum Go version from 1.26.7 to 1.26.0
 
 ## [v0.20.0] - 2026-11-27
@@ -118,7 +120,8 @@ Summary from [v0.13.0](https://github.com/mfridman/tparse/releases/tag/v0.13.0)
 - Add [GoReleaser](https://goreleaser.com/) to automate the release process. Pre-built binaries are
   available for each release, currently Linux and macOS. If there is demand, can also add Windows.
 
-[Unreleased]: https://github.com/mfridman/tparse/compare/v0.20.0...HEAD
+[Unreleased]: https://github.com/mfridman/tparse/compare/v0.20.1...HEAD
+[v0.20.1]: https://github.com/mfridman/tparse/compare/v0.20.0...v0.20.1
 [v0.20.0]: https://github.com/mfridman/tparse/compare/v0.19.0...v0.20.0
 [v0.19.0]: https://github.com/mfridman/tparse/compare/v0.18.0...v0.19.0
 [v0.18.0]: https://github.com/mfridman/tparse/compare/v0.17.0...v0.18.0
