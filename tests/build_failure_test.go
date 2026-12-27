@@ -36,12 +36,18 @@ func TestBuildFailure(t *testing.T) {
 			"example.com/demo/setup":  "setup failed",
 		}
 		require.Len(t, summary.Packages, 4)
+		wantDiagnostics := map[string]string{
+			"example.com/demo/broken": "broken/broken_test.go:5:28: undefined: undefined",
+			"example.com/demo/setup":  "setup/setup_test.go:6:2: no required module provides package example.com/demo/doesnotexist",
+		}
 		for name, pkg := range summary.Packages {
 			wantReason, wantFailure := wantReasons[name]
 			assert.Equal(t, wantFailure, pkg.HasFailedBuildOrSetup, name)
 			if wantFailure {
 				assert.Equal(t, parse.ActionFail, pkg.Summary.Action, name)
 				assert.Equal(t, wantReason, pkg.Summary.Output, name)
+				assert.NotEmpty(t, pkg.BuildErrorOutput, name)
+				assert.Contains(t, pkg.BuildErrorOutput[1], wantDiagnostics[name], name)
 			}
 		}
 	})
@@ -57,8 +63,37 @@ func TestBuildFailure(t *testing.T) {
 		})
 		require.NoError(t, err)
 		assert.Equal(t, 2, gotExitCode)
-		assert.Contains(t, output.String(), "[build failed]")
-		assert.Contains(t, output.String(), "[setup failed]")
+		out := output.String()
+		assert.Contains(t, out, "[build failed]")
+		assert.Contains(t, out, "[setup failed]")
+		assert.Contains(t, out, "BUILD ERROR")
+		assert.Contains(t, out, "SETUP FAILED")
+		assert.Contains(t, out, "broken/broken_test.go:5:28: undefined: undefined")
+		assert.Contains(t, out, "setup/setup_test.go:6:2: no required module provides package example.com/demo/doesnotexist")
+		// Diagnostics appear before the summary table.
+		diagIdx := bytes.Index(output.Bytes(), []byte("broken/broken_test.go:5:28"))
+		tableIdx := bytes.Index(output.Bytes(), []byte("Status"))
+		assert.Greater(t, diagIdx, -1)
+		assert.Greater(t, tableIdx, diagIdx)
+	})
+
+	t.Run("markdown", func(t *testing.T) {
+		t.Parallel()
+		var output bytes.Buffer
+		gotExitCode, err := app.Run(app.Options{
+			FileName:     inputFile,
+			Output:       &output,
+			DisableColor: true,
+			Format:       app.OutputFormatMarkdown,
+			Sorter:       parse.SortByPackageName,
+		})
+		require.NoError(t, err)
+		assert.Equal(t, 2, gotExitCode)
+		out := output.String()
+		assert.Contains(t, out, "## BUILD ERROR • example.com/demo/broken")
+		assert.Contains(t, out, "## SETUP FAILED • example.com/demo/setup")
+		assert.Contains(t, out, "```\n# example.com/demo/broken")
+		assert.Contains(t, out, "broken/broken_test.go:5:28: undefined: undefined")
 	})
 }
 
