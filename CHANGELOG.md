@@ -7,6 +7,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+- Report a test as failed when any of its runs failed, such as with `-count` or `-cpu`; a later
+  passing run no longer hides the failure and its output
+
 ## [v0.20.1] - 2026-12-21
 
 - Upgrade to lipgloss v2.1.1 and lower the minimum Go version from 1.26.7 to 1.26.0

@@ -29,15 +29,18 @@ func (t *Test) Status() Action {
 	// sort by time and scan for an action in reverse order.
 	// The first action we come across (in reverse order) is
 	// the outcome of the test, which will be one of pass|fail|skip.
+	// With -count or -cpu a test runs several times under one name, and
+	// go test fails if any of those runs failed.
 	t.SortEvents()
+	if slices.ContainsFunc(t.Events, func(e *Event) bool { return e.Action == ActionFail }) {
+		return ActionFail
+	}
 	for _, v := range slices.Backward(t.Events) {
 		switch v.Action {
 		case ActionPass:
 			return ActionPass
 		case ActionSkip:
 			return ActionSkip
-		case ActionFail:
-			return ActionFail
 		}
 	}
 	return ActionFail

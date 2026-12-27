@@ -175,6 +175,10 @@ func (c *consoleWriter) prepareStyledTest(t *parse.Test) string {
 		if e.Action != parse.ActionOutput {
 			continue
 		}
+		// A test that also passed in another run has a report line for that run.
+		if strings.HasPrefix(strings.TrimSpace(e.Output), "--- PASS: "+t.Name+" (") {
+			continue
+		}
 		if strings.Contains(e.Output, failLine) {
 			header := strings.TrimSuffix(e.Output, "\n")
 			// go test prefixes too much padding to the "--- FAIL: " output lines.
