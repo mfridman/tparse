@@ -45,6 +45,9 @@ type Package struct {
 	// HasFailedBuildOrSetup marks the package as having a failed build or setup.
 	// Example: [build failed] or [setup failed]
 	HasFailedBuildOrSetup bool
+	// BuildErrorOutput holds structured build diagnostics associated with a
+	// failed build or setup (go1.24+ build-output events).
+	BuildErrorOutput []string
 	// failedBuildOrSetupReason is the reason from the go test output line, for
 	// example "build failed" or "setup failed".
 	failedBuildOrSetupReason string

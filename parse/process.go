@@ -27,7 +27,8 @@ func Process(r io.Reader, optionsFunc ...OptionsFunc) (*GoTestSummary, error) {
 		f(option)
 	}
 	summary := &GoTestSummary{
-		Packages: make(map[string]*Package),
+		Packages:    make(map[string]*Package),
+		buildOutput: make(map[string][]string),
 	}
 
 	noisy := []string{
@@ -126,8 +127,14 @@ func Process(r io.Reader, optionsFunc ...OptionsFunc) (*GoTestSummary, error) {
 		//  ld: warning: '.../go.o' has malformed LC_DYSYMTAB, expected 92 undefined symbols to start at index 15983, found 102 undefined symbol
 		//
 		// TL;DR - output ALL build output to stderr and exclude it from being added to test events
+		// Capture structured build diagnostics (go1.24+ build-output/build-fail
+		// events) so failed packages can surface them in the failure summary,
+		// while still forwarding all build output to stderr.
 		if e.ImportPath != "" {
-			if e.Output != "" {
+			if e.Action == ActionBuildOutput && e.Output != "" {
+				fmt.Fprint(os.Stderr, e.Output)
+				summary.AddBuildOutput(e.ImportPath, e.Output)
+			} else if e.Output != "" {
 				fmt.Fprint(os.Stderr, e.Output)
 			}
 			continue
@@ -188,7 +195,18 @@ func printProgress(w progressWriter, e *Event, summary map[string]*Package) {
 }
 
 type GoTestSummary struct {
-	Packages map[string]*Package
+	Packages    map[string]*Package
+	buildOutput map[string][]string
+}
+
+// AddBuildOutput records a build-output diagnostic line keyed by ImportPath so
+// it can be attached to any package whose final fail event references that
+// ImportPath in FailedBuild.
+func (s *GoTestSummary) AddBuildOutput(importPath, output string) {
+	if s.buildOutput == nil {
+		s.buildOutput = make(map[string][]string)
+	}
+	s.buildOutput[importPath] = append(s.buildOutput[importPath], output)
 }
 
 func (s *GoTestSummary) AddRawEvent(str string) {
@@ -250,6 +268,9 @@ func (s *GoTestSummary) AddEvent(e *Event) {
 		pkg.Summary = e
 		if e.FailedBuild != "" {
 			pkg.HasFailedBuildOrSetup = true
+			if lines := s.buildOutput[e.FailedBuild]; len(lines) > 0 {
+				pkg.BuildErrorOutput = append([]string(nil), lines...)
+			}
 			// Copy the event, so the original event keeps an empty Output.
 			summary := *e
 			summary.Output = cmp.Or(pkg.failedBuildOrSetupReason, "build failed")

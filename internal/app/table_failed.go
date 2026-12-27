@@ -32,6 +32,11 @@ func (c *consoleWriter) printFailed(packages []*parse.Package) {
 			fmt.Fprintln(c, output)
 			continue
 		}
+		if pkg.HasFailedBuildOrSetup && len(pkg.BuildErrorOutput) > 0 {
+			output := c.prepareStyledBuildError(pkg.Summary.Package, pkg.Summary.Output, pkg.BuildErrorOutput, width)
+			fmt.Fprintln(c, output)
+			continue
+		}
 		failedTests := pkg.TestsByAction(parse.ActionFail)
 		if len(failedTests) == 0 {
 			continue
@@ -118,6 +123,32 @@ func (c *consoleWriter) prepareStyledPanic(
 		rows.WriteString(e.Output)
 	}
 	content := lipgloss.NewStyle().Width(width).Render(rows.String())
+	return lipgloss.JoinVertical(lipgloss.Left, styledPackageHeader, content)
+}
+
+func (c *consoleWriter) prepareStyledBuildError(
+	packageName string,
+	reason string,
+	lines []string,
+	width int,
+) string {
+	status := "BUILD ERROR"
+	if reason != "" && reason != "build failed" {
+		status = strings.ToUpper(reason)
+	}
+	styledPackageHeader := c.styledHeader(status, packageName)
+	var rows strings.Builder
+	for _, line := range lines {
+		rows.WriteString(line)
+	}
+	text := rows.String()
+	if c.format == OutputFormatMarkdown {
+		if !strings.HasSuffix(text, "\n") {
+			text += "\n"
+		}
+		return styledPackageHeader + "\n\n" + fencedCodeBlock + "\n" + text + fencedCodeBlock + "\n"
+	}
+	content := lipgloss.NewStyle().Width(width).Render(strings.TrimSuffix(text, "\n"))
 	return lipgloss.JoinVertical(lipgloss.Left, styledPackageHeader, content)
 }
 
