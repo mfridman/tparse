@@ -30,6 +30,8 @@ func Process(r io.Reader, optionsFunc ...OptionsFunc) (*GoTestSummary, error) {
 		Packages: make(map[string]*Package),
 	}
 
+	tests := make(map[testKey]*Test)
+
 	noisy := []string{
 		// 1. Filter out noisy output, such as === RUN, === PAUSE, etc.
 		updatePrefixRun,
@@ -133,7 +135,7 @@ func Process(r io.Reader, optionsFunc ...OptionsFunc) (*GoTestSummary, error) {
 			continue
 		}
 
-		summary.AddEvent(e)
+		summary.addEvent(e, tests)
 	}
 	if err := sc.Err(); err != nil {
 		return nil, fmt.Errorf("received scanning error: %w", err)
@@ -210,6 +212,16 @@ func (s *GoTestSummary) AddRawEvent(str string) {
 }
 
 func (s *GoTestSummary) AddEvent(e *Event) {
+	s.addEvent(e, nil)
+}
+
+type testKey struct {
+	pkg  *Package
+	name string
+}
+
+// The index only lives during Process, so callers may still edit Package.Tests.
+func (s *GoTestSummary) addEvent(e *Event, tests map[testKey]*Test) {
 	// Discard noisy output such as "=== CONT", "=== RUN", etc. These add
 	// no value to the go test output, unless you care to follow how often
 	// tests are paused and for what duration.
@@ -293,7 +305,12 @@ func (s *GoTestSummary) AddEvent(e *Event) {
 	if e.DiscardEmptyTestOutput() {
 		return
 	}
-	pkg.AddEvent(e)
+	if tests == nil {
+		pkg.AddEvent(e)
+		return
+	}
+	key := testKey{pkg: pkg, name: e.Test}
+	tests[key] = pkg.addEventToTest(tests[key], e)
 }
 
 func (s *GoTestSummary) GetSortedPackages(sorter PackageSorter) []*Package {

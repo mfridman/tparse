@@ -60,8 +60,11 @@ func newPackage() *Package {
 
 // AddEvent adds the event to a test based on test name.
 func (p *Package) AddEvent(event *Event) {
-	var t *Test
-	if t = p.GetTest(event.Test); t == nil {
+	p.addEventToTest(p.GetTest(event.Test), event)
+}
+
+func (p *Package) addEventToTest(t *Test, event *Event) *Test {
+	if t == nil {
 		// Test does not exist, add it to pkg.
 		t = &Test{
 			Name:    event.Test,
@@ -71,6 +74,7 @@ func (p *Package) AddEvent(event *Event) {
 	}
 
 	t.Events = append(t.Events, event)
+	return t
 }
 
 // GetTest returns a test based on given name, if no test is found
