@@ -62,8 +62,9 @@ func Process(r io.Reader, optionsFunc ...OptionsFunc) (*GoTestSummary, error) {
 
 	sc := bufio.NewScanner(r)
 	var started bool
-	var badLines int
+	var lineNumber int
 	for sc.Scan() {
+		lineNumber++
 		// Scan up-to 50 lines for a parsable event, if we get one, expect
 		// no errors to follow until EOF.
 		e, err := NewEvent(sc.Bytes())
@@ -73,10 +74,9 @@ func Process(r io.Reader, optionsFunc ...OptionsFunc) (*GoTestSummary, error) {
 			// if the output belongs to a package.
 			summary.AddRawEvent(sc.Text())
 
-			badLines++
-			if started || badLines > 50 {
+			if started || lineNumber > 50 {
 				if syntaxError, ok := errors.AsType[*json.SyntaxError](err); ok {
-					err = fmt.Errorf("line %d JSON error: %s: %w", badLines, syntaxError.Error(), ErrNotParsable)
+					err = fmt.Errorf("line %d JSON error: %s: %w", lineNumber, syntaxError.Error(), ErrNotParsable)
 					if option.debug {
 						// In debug mode we can surface a more verbose error message which
 						// contains the current line number and exact JSON parsing error.
